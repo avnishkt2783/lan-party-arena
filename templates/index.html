@@ -1,0 +1,450 @@
+<!-- <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#121212">
+    <title>LAN Party</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+
+    <header class="app-bar global-header glass-card">
+        <div class="header-left" style="display:flex; flex-direction:column;">
+            <h1 style="font-size: 20px; margin: 0; line-height: 1;">LAN Party</h1>
+            <span id="welcomeText" class="text-muted" style="font-size: 12px; margin-top: 4px; font-weight:500;">Welcome, Player!</span>
+        </div>
+        <div class="header-actions">
+            <button id="openProfileBtn" class="icon-btn tooltip" data-tip="Profile">
+                <span class="material-icons">settings</span>
+            </button>
+            <button id="openShareBtn" class="icon-btn tooltip" data-tip="Share">
+                <span class="material-icons">share</span>
+            </button>
+        </div>
+    </header>
+
+    <div id="lobbyScreen" class="screen active">
+        <main class="container">
+            <h2 class="section-title" style="margin-bottom: 10px;">Available Rooms</h2>
+            <div id="roomList" class="room-grid"></div>
+        </main>
+    </div>
+
+    <div id="roomScreen" class="screen">
+        <div class="room-title-bar card">
+            <h1 id="displayRoomName">Room Name</h1>
+            <span id="displayRoomCode" class="badge">Code</span>
+            <div style="margin-left:auto; display:flex; gap:10px;">
+                <button id="lockRoomBtn" class="icon-btn hidden tooltip" data-tip="Lock Room">
+                    <span class="material-icons" id="lockIcon">lock_open</span>
+                </button>
+                <button id="exitRoomBtn" class="icon-btn tooltip" data-tip="Exit Room">
+                    <span class="material-icons" style="color: var(--error);">exit_to_app</span>
+                </button>
+            </div>
+        </div>
+
+        <main class="room-container">
+            <div class="game-wrapper card">
+                <h2>Game Area <span id="hostWarning" class="text-muted hidden" style="font-size:12px;">(Only Host can change)</span></h2>
+                
+                <div class="game-grid" id="gameSelectionGrid">
+                    <button class="game-btn active" onclick="changeGame('tictactoe')">Tic Tac Toe</button>
+                    <button class="game-btn disabled">Chess (Soon)</button>
+                </div>
+                
+                <div id="activeGameArea" class="hidden" style="position: relative; margin-top: 20px;">
+                    
+                    <div id="tttBoard" class="ttt-board">
+                        <div class="ttt-cell" data-idx="0"></div><div class="ttt-cell" data-idx="1"></div><div class="ttt-cell" data-idx="2"></div>
+                        <div class="ttt-cell" data-idx="3"></div><div class="ttt-cell" data-idx="4"></div><div class="ttt-cell" data-idx="5"></div>
+                        <div class="ttt-cell" data-idx="6"></div><div class="ttt-cell" data-idx="7"></div><div class="ttt-cell" data-idx="8"></div>
+                    </div>
+                    
+                    <div id="gameOverlay" class="game-overlay hidden glass-card">
+                        <h1 id="overlayTitle">Game Paused</h1>
+                        <p id="overlaySub">Waiting for opponent...</p>
+                        <button id="returnToRoomBtn" class="btn secondary hidden" style="margin-top: 15px;">Return to Room</button>
+                    </div>
+
+                </div>
+                
+                <div class="game-actions" style="margin-top: 20px; display: flex; gap: 10px;">
+                    <button id="startGameBtn" class="btn primary hidden" style="flex: 1;" disabled>Start Game</button>
+                </div>
+            </div>
+        </main>
+    </div> 
+
+    <div id="toastContainer" class="toast-stack"></div>
+    <div id="chatWindow" class="floating-chat-window hidden glass-card">
+        <div class="chat-header">
+            <div class="chat-toggle">
+                <button id="chatToggleGlobal" class="active">Global</button>
+                <button id="chatToggleRoom" class="hidden">Room</button>
+            </div>
+            <span class="material-icons" id="closeChatBtn" style="cursor:pointer;">close</span>
+        </div>
+        
+        <div id="globalChatBox" class="chat-box"></div>
+        <div id="roomChatBox" class="chat-box hidden"></div>
+        
+        <div class="chat-input-area">
+            <div style="flex: 1; display: flex; flex-direction: column;">
+                <input type="text" id="chatInput" placeholder="Message..." maxlength="100">
+                <span id="chatCounter" class="text-muted" style="font-size: 10px; text-align: right; margin-top: 2px;">100</span>
+            </div>
+            <button id="sendChatBtn" class="icon-btn primary-text"><span class="material-icons">send</span></button>
+        </div>
+    </div>
+
+    <nav class="bottom-nav glass-card">
+        <div class="nav-item">
+            <div class="ping-box">
+                <span class="dot green"></span>
+                <span id="navPing">--</span>
+            </div>
+            <span class="nav-label">Ping</span>
+        </div>
+        
+        <div class="nav-item" id="navSlot2">
+            <div class="nav-icon-container">
+                <span class="material-icons">group</span>
+                <span id="navOnlineCount" class="badge-count">1</span>
+            </div>
+            <span class="nav-label" id="navSlot2Label">Online</span>
+        </div>
+        
+        <div class="nav-item action-slot" id="navSlot3">
+            <div class="fab-wrapper">
+                <button id="navMainBtn" class="nav-main-btn blue">Join/Create</button>
+            </div>
+        </div>
+        
+        <div class="nav-item" id="navSlot4">
+            <div class="nav-icon-container">
+                <span class="material-icons" id="navSlot4Icon">explore</span>
+            </div>
+            <span class="nav-label" id="navSlot4Label">Games</span>
+        </div>
+        
+        <div class="nav-item" id="navSlot5">
+            <div class="nav-icon-container">
+                <span class="material-icons">chat</span>
+                <span id="navChatDot" class="unread-dot hidden"></span>
+            </div>
+            <span class="nav-label">Chat</span>
+        </div>
+    </nav>
+
+    <div id="modalOverlay" class="modal-overlay hidden">
+        <div id="numpadModal" class="modal card glass-card hidden">
+            <h2>Enter / Create Room</h2>
+            <div id="displayCode" class="numpad-display">__</div>
+            <div class="numpad-wrapper">
+                <div class="numpad">
+                    <button class="num-key">1</button><button class="num-key">2</button><button class="num-key">3</button>
+                    <button class="num-key">4</button><button class="num-key">5</button><button class="num-key">6</button>
+                    <button class="num-key">7</button><button class="num-key">8</button><button class="num-key">9</button>
+                    <button class="num-key action red material-icons">backspace</button>
+                    <button class="num-key">0</button>
+                    <button class="num-key action" style="background:transparent;"></button> 
+                </div>
+                <div class="numpad-actions">
+                    <button id="modalJoinBtn" class="btn primary">Join</button>
+                    <button id="modalCreateBtn" class="btn secondary">Create</button>
+                </div>
+            </div>
+            <div id="waitingState" class="hidden" style="text-align: center; padding: 20px 0;">
+                <div class="spinner"></div>
+                <p style="margin-bottom: 16px;">Waiting for host to create Room...</p>
+                <button id="cancelWaitBtn" class="btn secondary outline">Cancel</button>
+            </div>
+        </div>
+        
+        <div id="shareModal" class="modal card glass-card hidden">
+            <h2>Invite Friends</h2>
+            <div id="qrContainer" style="background:white; padding:10px; border-radius:8px; margin: 15px auto; width: fit-content;"></div>
+            <p class="text-muted">Network URL</p>
+            <h3 id="shareLink" onclick="copyLink()" style="cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                http://{{ local_ip }}:{{ port }} <span class="material-icons text-muted" style="font-size:16px;">content_copy</span>
+            </h3>
+        </div>
+
+        <div id="profileModal" class="modal card glass-card hidden">
+            <h2>Edit Profile</h2>
+            <img id="avatarPreview" src="" class="avatar large">
+            <input type="text" id="playerNameInput" class="material-input" maxlength="20" placeholder="Your Name" value="{{ hostname }}">
+            <button id="saveProfileBtn" class="btn primary">Save Profile</button>
+        </div>
+
+        <div id="gamesListModal" class="modal card glass-card hidden">
+            <h2>Games Catalogue</h2>
+            <p class="text-muted" style="margin-bottom: 10px;">Available on Server</p>
+            <ul style="text-align:left; margin-top:15px; display:flex; flex-direction:column; gap:10px;">
+                <li style="padding:15px; background:var(--primary-variant); border-radius:8px; display:flex; align-items:center; gap:10px;">
+                    <span style="font-size:24px;">🎲</span> <b>Tic Tac Toe</b> (2 Players)
+                </li>
+                <li style="padding:15px; background:rgba(255,255,255,0.05); border-radius:8px; display:flex; align-items:center; gap:10px; opacity:0.7;">
+                    <span style="font-size:24px;">♟</span> <b>Chess</b> (2 Players)
+                </li>
+                <li style="padding:15px; background:rgba(255,255,255,0.05); border-radius:8px; display:flex; align-items:center; gap:10px; opacity:0.7;">
+                    <span style="font-size:24px;">🐍</span> <b>Snake Arena</b> (4 Players)
+                </li>
+            </ul>
+        </div>
+
+        <div id="historyModal" class="modal card glass-card hidden">
+            <h2>Your Record</h2>
+            <div style="display:flex; justify-content:space-around; margin-top:20px; font-size:24px;">
+                <span style="color:var(--success);">🏆 <b id="myWins">0</b></span>
+                <span style="color:var(--error);">💀 <b id="myLosses">0</b></span>
+            </div>
+            <p class="text-muted" style="margin-top:20px;">History clears when you leave the room.</p>
+        </div>
+
+        <div id="playersModal" class="modal card glass-card hidden">
+            <h2>Room Players (<span id="modalPlayerCount">0</span>/<span id="modalMaxPlayers">2</span>)</h2>
+            <ul id="playersUl" style="margin-top:15px; max-height: 250px; overflow-y: auto;"></ul>
+        </div>
+
+        <div id="rejoinModal" class="modal card glass-card hidden">
+            <h2>Rejoin Game?</h2>
+            <p style="margin-top: 10px;">You were disconnected. Rejoin room <b id="rejoinRoomName"></b>?</p>
+            <p class="text-muted" style="margin: 10px 0;">Time remaining: <span id="rejoinTimer">60</span>s</p>
+            <div class="numpad-actions">
+                <button id="rejoinAcceptBtn" class="btn primary">Rejoin</button>
+                <button id="rejoinDeclineBtn" class="btn secondary">Leave</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html> -->
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#121212">
+    <title>LAN Party</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script>
+        // Dynamically inject the game registry configuration from Python
+        const AVAILABLE_GAMES = {{ games_config | tojson | safe }};
+    </script>
+</head>
+<body>
+
+    <header class="app-bar global-header glass-card">
+        <div class="header-left" style="display:flex; flex-direction:column;">
+            <h1 style="font-size: 20px; margin: 0; line-height: 1; letter-spacing: -0.5px;">LAN Party</h1>
+            <span id="welcomeText" class="text-muted" style="font-size: 12px; margin-top: 4px; font-weight:500;">Welcome, Player!</span>
+        </div>
+        <div class="header-actions">
+            <button id="openProfileBtn" class="icon-btn tooltip" data-tip="Profile">
+                <span class="material-icons">settings</span>
+            </button>
+            <button id="openShareBtn" class="icon-btn tooltip" data-tip="Share">
+                <span class="material-icons">share</span>
+            </button>
+        </div>
+    </header>
+
+    <div id="lobbyScreen" class="screen active">
+        <main class="container">
+            <h2 class="section-title" style="margin-bottom: 15px;">Available Rooms</h2>
+            <div id="roomList" class="room-grid"></div>
+        </main>
+    </div>
+
+    <div id="roomScreen" class="screen">
+        <div class="room-title-bar card">
+            <h1 id="displayRoomName">Room Name</h1>
+            <span id="displayRoomCode" class="badge">Code</span>
+            <div style="margin-left:auto; display:flex; gap:10px;">
+                <button id="lockRoomBtn" class="icon-btn hidden tooltip" data-tip="Lock Room">
+                    <span class="material-icons" id="lockIcon">lock_open</span>
+                </button>
+                <button id="exitRoomBtn" class="icon-btn tooltip" data-tip="Exit Room">
+                    <span class="material-icons" style="color: var(--error);">exit_to_app</span>
+                </button>
+            </div>
+        </div>
+
+        <main class="room-container">
+            <div class="game-wrapper card">
+                <h2 style="display:flex; justify-content:space-between; align-items:center;">
+                    Game Area <span id="hostWarning" class="text-muted hidden" style="font-size:12px;">(Only Host can change)</span>
+                </h2>
+                
+                <div class="game-grid" id="gameSelectionGrid"></div>
+                
+                <div id="activeGameArea" class="hidden" style="position: relative; margin-top: 20px;">
+                    
+                    <div id="dynamicGameContainer"></div>
+                    
+                    <div id="gameOverlay" class="game-overlay hidden glass-card">
+                        <h1 id="overlayTitle">Game Paused</h1>
+                        <p id="overlaySub">Waiting for opponent...</p>
+                        <button id="returnToRoomBtn" class="btn secondary hidden" style="margin-top: 15px;">Return to Room</button>
+                    </div>
+                </div>
+                
+                <div class="game-actions" style="margin-top: 20px; display: flex; gap: 10px;">
+                    <button id="startGameBtn" class="btn primary hidden" style="flex: 1;" disabled>Start Game</button>
+                </div>
+            </div>
+        </main>
+    </div> 
+
+    <div id="toastContainer" class="toast-stack"></div>
+    <div id="chatWindow" class="floating-chat-window hidden glass-card">
+        <div class="chat-header">
+            <div class="chat-toggle">
+                <button id="chatToggleGlobal" class="active">Global</button>
+                <button id="chatToggleRoom" class="hidden">Room</button>
+            </div>
+            <span class="material-icons" id="closeChatBtn" style="cursor:pointer;">close</span>
+        </div>
+        
+        <div id="globalChatBox" class="chat-box"></div>
+        <div id="roomChatBox" class="chat-box hidden"></div>
+        
+        <div class="chat-input-area">
+            <div style="flex: 1; display: flex; flex-direction: column;">
+                <input type="text" id="chatInput" placeholder="Message..." maxlength="100">
+                <span id="chatCounter" class="text-muted" style="font-size: 10px; text-align: right; margin-top: 2px;">100</span>
+            </div>
+            <button id="sendChatBtn" class="icon-btn primary-text"><span class="material-icons">send</span></button>
+        </div>
+    </div>
+
+    <nav class="bottom-nav glass-card">
+        <div class="nav-item">
+            <div class="ping-box">
+                <span class="dot green"></span>
+                <span id="navPing">--</span>
+            </div>
+            <span class="nav-label">Ping</span>
+        </div>
+        
+        <div class="nav-item" id="navSlot2">
+            <div class="nav-icon-container">
+                <span class="material-icons">group</span>
+                <span id="navOnlineCount" class="badge-count">1</span>
+            </div>
+            <span class="nav-label" id="navSlot2Label">Online</span>
+        </div>
+        
+        <div class="nav-item action-slot" id="navSlot3">
+            <div class="fab-wrapper">
+                <button id="navMainBtn" class="nav-main-btn blue">Join/Create</button>
+            </div>
+        </div>
+        
+        <div class="nav-item" id="navSlot4">
+            <div class="nav-icon-container">
+                <span class="material-icons" id="navSlot4Icon">explore</span>
+            </div>
+            <span class="nav-label" id="navSlot4Label">Games</span>
+        </div>
+        
+        <div class="nav-item" id="navSlot5">
+            <div class="nav-icon-container">
+                <span class="material-icons">chat</span>
+                <span id="navChatDot" class="unread-dot hidden"></span>
+            </div>
+            <span class="nav-label">Chat</span>
+        </div>
+    </nav>
+
+    <div id="modalOverlay" class="modal-overlay hidden">
+        <div id="numpadModal" class="modal card glass-card hidden">
+            <h2>Enter / Create Room</h2>
+            <div id="displayCode" class="numpad-display">__</div>
+            <div class="numpad-wrapper">
+                <div class="numpad">
+                    <button class="num-key">1</button><button class="num-key">2</button><button class="num-key">3</button>
+                    <button class="num-key">4</button><button class="num-key">5</button><button class="num-key">6</button>
+                    <button class="num-key">7</button><button class="num-key">8</button><button class="num-key">9</button>
+                    <button class="num-key action red material-icons">backspace</button>
+                    <button class="num-key">0</button>
+                    <button class="num-key action" style="background:transparent;"></button> 
+                </div>
+                <div class="numpad-actions">
+                    <button id="modalJoinBtn" class="btn primary">Join</button>
+                    <button id="modalCreateBtn" class="btn secondary">Create</button>
+                </div>
+            </div>
+            <div id="waitingState" class="hidden" style="text-align: center; padding: 20px 0;">
+                <div class="spinner"></div>
+                <p style="margin-bottom: 16px;">Waiting for host to create Room...</p>
+                <button id="cancelWaitBtn" class="btn secondary outline">Cancel</button>
+            </div>
+        </div>
+        
+        <div id="shareModal" class="modal card glass-card hidden">
+            <h2>Invite Friends</h2>
+            <div id="qrContainer" style="background:white; padding:10px; border-radius:8px; margin: 15px auto; width: fit-content;"></div>
+            <p class="text-muted">Network URL</p>
+            <h3 id="shareLink" onclick="copyLink()" style="cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top:10px;">
+                http://{{ local_ip }}:{{ port }} <span class="material-icons text-muted" style="font-size:16px;">content_copy</span>
+            </h3>
+        </div>
+
+        <div id="profileModal" class="modal card glass-card hidden">
+            <h2>Edit Profile</h2>
+            <img id="avatarPreview" src="" class="avatar large">
+            <input type="text" id="playerNameInput" class="material-input" maxlength="20" placeholder="Your Name" value="{{ hostname }}">
+            <button id="saveProfileBtn" class="btn primary">Save Profile</button>
+        </div>
+
+        <div id="gamesListModal" class="modal card glass-card hidden">
+            <h2>Games Catalogue</h2>
+            <p class="text-muted" style="margin-bottom: 10px;">Available on Server</p>
+            <ul id="gamesCatalogueUl" style="text-align:left; margin-top:15px; display:flex; flex-direction:column; gap:10px;"></ul>
+        </div>
+
+        <div id="historyModal" class="modal card glass-card hidden">
+            <h2>Your Record</h2>
+            <div style="display:flex; justify-content:space-around; margin-top:20px; font-size:24px;">
+                <span style="color:var(--success);">🏆 <b id="myWins">0</b></span>
+                <span style="color:var(--error);">💀 <b id="myLosses">0</b></span>
+            </div>
+            <p class="text-muted" style="margin-top:20px;">History clears when you leave the room.</p>
+        </div>
+
+        <div id="playersModal" class="modal card glass-card hidden">
+            <h2>Room Players (<span id="modalPlayerCount">0</span>/<span id="modalMaxPlayers">2</span>)</h2>
+            <ul id="playersUl" style="margin-top:15px; max-height: 250px; overflow-y: auto;"></ul>
+        </div>
+
+        <div id="rejoinModal" class="modal card glass-card hidden">
+            <h2>Rejoin Game?</h2>
+            <p style="margin-top: 10px;">You were disconnected. Rejoin room <b id="rejoinRoomName"></b>?</p>
+            <p class="text-muted" style="margin: 10px 0;">Time remaining: <span id="rejoinTimer">60</span>s</p>
+            <div class="numpad-actions">
+                <button id="rejoinAcceptBtn" class="btn primary">Rejoin</button>
+                <button id="rejoinDeclineBtn" class="btn secondary">Leave</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
