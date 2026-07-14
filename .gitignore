@@ -1,3 +1,5 @@
+# venv\Scripts\activate.bat
+
 # Python artifacts
 __pycache__/
 *.pyc
